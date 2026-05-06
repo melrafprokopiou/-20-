@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fixed School AI</title>
+    <style>
+        /* Your Custom UI Style */
+        body { font-family: sans-serif; background: #f0f2f5; margin: 0; display: flex; flex-direction: column; height: 100vh; }
+        #chat { flex: 1; overflow-y: auto; padding: 20px; background: white; margin: 10px; border-radius: 10px; border: 1px solid #ddd; }
+        .bar { padding: 15px; background: #fff; display: flex; border-top: 1px solid #ddd; }
+        input { flex: 1; padding: 12px; border: 1px solid #ccc; border-radius: 20px; outline: none; }
+        button { margin-left: 10px; padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 20px; cursor: pointer; }
+        #status { font-size: 11px; color: #888; text-align: center; padding: 5px; }
+        .user { color: blue; margin: 5px 0; }
+        .ai { color: green; margin: 5px 0; }
+    </style>
+</head>
+<body>
+
+    <div id="status">Loading Brain... (Wait for 100%)</div>
+    <div id="chat"></div>
+
+    <div class="bar">
+        <input type="text" id="user-input" placeholder="Type here..." disabled>
+        <button id="send-btn" onclick="askAI()" disabled>SEND</button>
+    </div>
+
+    <script type="module">
+        import * as webllm from "https://esm.run";
+        const chat = document.getElementById('chat');
+        const status = document.getElementById('status');
+        const input = document.getElementById('user-input');
+        const btn = document.getElementById('send-btn');
+
+        const engine = new webllm.MLCEngine();
+        engine.setInitProgressCallback((report) => {
+            status.innerHTML = `Brain Status: ${report.text}`;
+            if (report.progress === 1) {
+                input.disabled = false;
+                btn.disabled = false;
+                status.innerHTML = "Brain Ready!";
+            }
+        });
+
+        async function askAI() {
+            const text = input.value;
+            if(!text) return;
+            chat.innerHTML += `<div class="user"><b>You:</b> ${text}</div>`;
+            input.value = "";
+            chat.scrollTop = chat.scrollHeight;
+
+            const reply = await engine.chat.completions.create({
+                messages: [{ role: "user", content: text }]
+            });
+
+            chat.innerHTML += `<div class="ai"><b>AI:</b> ${reply.choices.message.content}</div>`;
+            chat.scrollTop = chat.scrollHeight;
+        }
+        window.askAI = askAI; // Fixes the button not working
+
+        // Loads a small, fast brain for school PCs
+        await engine.reload("Llama-3-8B-Instruct-v0.1-q4f32_1-MLC");
+    </script>
+</body>
+</html>
+
